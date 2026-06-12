@@ -2,7 +2,7 @@
 - High-performance scanning (up to 50M+ checks-per-minute)
 - Zero dependencies
 - Automatic ID calibration on start
-- Webhook and HTTP proxy support
+- Webhook and HTTP proxy support1
 
 # Usage
 ```bash

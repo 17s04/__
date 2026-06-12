@@ -1,76 +1,70 @@
-from .constants import DEFAULT_ID_SLACK, DEFAULT_RANGES
-from .utils import find_latest_group_id
 import argparse
 
-def parse_human_number(s):
-    s = s.lower()
-    if s.endswith("m"):
-        s = int(float(s[:-1]) * 1000000)
-    elif s.endswith("k"):
-        s = int(float(s[:-1]) * 1000)
-    else:
-        s = int(s)
-    return s
+def parse_args(ids=None):
+    """
+    Parse CLI arguments for ids.txt-only mode.
 
-def parse_range(range_string):
-    start, end = range_string.split("-", 1)
-    start = parse_human_number(start)
-    end = parse_human_number(end)
-    return (start, end)
-
-def parse_args():
-    group_id = find_latest_group_id()
+    Args:
+        ids: List of integer group IDs loaded from ids.txt by main.py.
+             When provided, --range and --cut-off are ignored entirely.
+    """
     parser = argparse.ArgumentParser()
+
     parser.add_argument(
         "-w", "--workers",
         default=8,
         type=int,
-        help="Number of workers",
+        help="Number of worker processes (default: 8)",
         metavar="<num>")
+
     parser.add_argument(
         "-t", "--threads",
         default=50,
         type=int,
-        help="Number of threads (per worker)",
+        help="Number of threads per worker (default: 50)",
         metavar="<num>")
-    parser.add_argument(
-        "-r", "--range",
-        default=(
-            *DEFAULT_RANGES,
-            (DEFAULT_RANGES[-1][1] + 1, group_id + DEFAULT_ID_SLACK),
-        ),
-        nargs="+",
-        type=parse_range,
-        help="Range(s) of group IDs",
-        metavar="<range>")
+
     parser.add_argument(
         "-p", "--proxy-file",
-        required=True,
+        required=False,                          # no longer required — main.py handles proxies
         type=argparse.FileType("r", errors="ignore"),
-        help="File containing HTTP proxies", 
+        help="File containing HTTP proxies (optional — main.py auto-loads proxies.txt)",
         metavar="<file>")
+
     parser.add_argument(
         "-u", "--webhook-url",
         type=str,
-        help="Send group results to <url>",
+        help="Discord webhook URL for found-group notifications",
         metavar="<url>")
-    parser.add_argument(
-        "-c", "--cut-off",
-        default=group_id,
-        type=parse_human_number,
-        help="ID limit for skipping missing groups",
-        metavar="<id>")
+
     parser.add_argument(
         "-C", "--chunk-size",
-        default=100, 
+        default=100,
         type=int,
-        help="Number of groups to be sent per batch request",
+        help="Group IDs per batch request (default: 100)",
         metavar="<num>")
+
     parser.add_argument(
         "-T", "--timeout",
         default=5.0,
         type=float,
-        help="Timeout for connections and responses",
+        help="Connection/response timeout in seconds (default: 5.0)",
         metavar="<float>")
+
     args = parser.parse_args()
+
+    # --- Inject ids.txt data ---
+    # Convert the flat ID list into a single (min, max+1) range tuple so the
+    # existing controller/worker/scanner pipeline works without any changes.
+    # The scanner will only ever see IDs that exist in ids.txt because
+    # group_scanner.py filters out IDs missing from the batch response.
+    if ids:
+        args.range = [(min(ids), max(ids) + 1)]
+        args.cut_off = max(ids) + 1   # keep all IDs in queue (never prune as "missing")
+        args._ids_list = ids          # stash full list for group_scanner override
+    else:
+        args.range = []
+        args.cut_off = 0
+        args._ids_list = []
+
     return args

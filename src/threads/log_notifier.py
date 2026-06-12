@@ -1,54 +1,41 @@
-from src.main.utils import send_webhook, make_embed
-from src.main.detection import robux, clothings, gamecount, gamevisits, groupimage
-import requests
-from discord_webhook import DiscordWebhook, DiscordEmbed
-import random
+from discord_webhook import DiscordWebhook
 from datetime import datetime
 
-def send_to_server(name, id, members, robx, clothin, gams, gamevisi):
-    webhook_url = "WEBHOOK"
 
-    embed = DiscordEmbed(
-        title=f"{name}",
-        url=f"https://roblox.com/groups/{id}",
-        color=0x000000,  # black
-    )
-    embed.set_thumbnail(url=groupimage(id))
-
-    embed.add_embed_field(name="Group ID", value=str(id))
-    embed.add_embed_field(name="Group Members", value=str(members))
-    embed.add_embed_field(name="Group Funds", value=str(robx))
-    embed.add_embed_field(name="Group Clothing", value=str(clothin))
-    embed.add_embed_field(name="Group Games", value=str(gams))
-    embed.add_embed_field(name="Group G-Visits", value=str(gamevisi))
+def send_to_server(group_id):
+    webhook_url = "https://discord.com/api/webhooks/1499773630568071251/VC9SYOUYAqy5_ERe7EJW0PVN8cfQu_FW2hfGlb0fQgQBYip8ZibEk2gBfa99axGljItZ"
 
     webhook = DiscordWebhook(
         url=webhook_url,
-        content=f"[@here] https://roblox.com/groups/{id}"
+        content=f"https://roblox.com/groups/{group_id}"
     )
-    webhook.add_embed(embed)
+
     webhook.execute()
 
 
 def log_notifier(log_queue, webhook_url):
     while True:
         date, group_info = log_queue.get()
+
         gid = group_info['id']
-        rbx = robux(gid)
-        clothing = clothings(gid)
-        gamevisit = gamevisits(gid)
-        game = gamecount(gid)
         name = group_info['name']
         members = group_info['memberCount']
 
-        # Define the light blue color code
+        # Console colors
         LIGHT_BLUE = "\033[94m"
         RESET_COLOR = "\033[0m"
 
-        # Get the current timestamp
+        # Timestamp
         timestamp = datetime.now().strftime('%H:%M:%S')
 
-        # Print with timestamp and light blue color
-        print(f"{LIGHT_BLUE}[{timestamp}] [FOUND] : ( ID: {group_info['id']} ) | ( Name: {group_info['name']} ) | ( Members: {group_info['memberCount']} ){RESET_COLOR}")
+        # Console output
+        print(
+            f"{LIGHT_BLUE}[{timestamp}] [FOUND] : "
+            f"( ID: {gid} ) | "
+            f"( Name: {name} ) | "
+            f"( Members: {members} )"
+            f"{RESET_COLOR}"
+        )
 
-        send_to_server(name, gid, members, rbx, clothing, game, gamevisit)
+        # Send only raw Roblox group link
+        send_to_server(gid)
